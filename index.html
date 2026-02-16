@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gacha Sim: Wedding Event</title>
+    <style>
+        :root { --bg: #0b0c10; --card: #15171e; --accent: #66fcf1; --gold: #ffd700; --red: #ff4655; --text: #c5c6c7; }
+        * { box-sizing: border-box; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        
+        .main-container { display: flex; gap: 25px; width: 100%; max-width: 1000px; flex-wrap: wrap; justify-content: center; }
+        .game-area { flex: 1; min-width: 320px; }
+        
+        h1 { text-transform: uppercase; color: var(--accent); margin-bottom: 25px; font-size: 22px; }
+        
+        .status-box { background: #111; padding: 15px; border-radius: 8px; border: 1px solid #333; margin-bottom: 15px; }
+        .bar-bg { width: 100%; height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+        .bar-fill { height: 100%; background: var(--red); width: 0%; transition: width 0.3s; }
+        
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .balloon { aspect-ratio: 3/4; background: #2b3541; border: 2px solid #333; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; transition: 0.2s; }
+        .balloon:hover:not(.popped) { transform: scale(1.03); border-color: var(--accent); }
+        .balloon.popped { background: #14161d; cursor: default; }
+        .balloon.winner { border-color: var(--gold); box-shadow: 0 0 15px rgba(255, 215, 0, 0.2); }
+        
+        .icon { font-size: 2rem; }
+        .name { font-size: 11px; text-align: center; font-weight: bold; margin-top: 5px; color: #fff; }
+        
+        .console { margin-top: 15px; background: #000; padding: 10px; height: 90px; overflow-y: auto; font-family: monospace; font-size: 12px; color: var(--accent); border: 1px solid #222; border-radius: 4px; }
+        
+        .sidebar { width: 280px; display: flex; flex-direction: column; gap: 15px; }
+        .card { background: var(--card); padding: 18px; border-radius: 10px; border: 1px solid #333; }
+        .stat-box { background: #000; padding: 12px; border-radius: 6px; text-align: center; margin-bottom: 10px; border: 1px solid var(--gold); }
+        .stat-val { font-size: 22px; font-weight: bold; color: var(--gold); display: block; }
+        
+        .sim-results { background: #0a0b10; border: 1px dashed #444; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; }
+
+        .info-panel { max-width: 1000px; width: 100%; background: #1a1c24; border: 1px solid #333; border-radius: 10px; padding: 25px; margin-top: 30px; }
+        .psylocke-note { border-left: 3px solid var(--gold); padding-left: 15px; margin-bottom: 20px; font-size: 13px; color: var(--gold); font-style: italic; }
+
+        .psy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; margin-top: 15px; }
+        .psy-card { background: #111; padding: 15px; border-radius: 6px; border-bottom: 3px solid var(--red); }
+        .psy-card h3 { color: var(--accent); margin-top: 0; font-size: 16px; }
+        .psy-card p { font-size: 13px; color: #aaa; line-height: 1.4; }
+
+        button { width: 100%; padding: 10px; background: none; color: var(--red); border: 2px solid var(--red); border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background: var(--red); color: white; }
+        button.gold-btn { color: var(--gold); border-color: var(--gold); margin-top: 10px; }
+        button.gold-btn:hover { background: var(--gold); color: black; }
+    </style>
+</head>
+<body>
+
+    <h1>Wedding Wishes Simulator</h1>
+
+    <div class="main-container">
+        <div class="game-area">
+            <div class="status-box">
+                <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                    <span>Bundle Drop Chance:</span>
+                    <span id="pText" style="color: var(--gold);">5.00%</span>
+                </div>
+                <div class="bar-bg"><div id="pFill" class="bar-fill"></div></div>
+                <div style="margin-top: 10px; font-size: 12px;">
+                    Lattice Spent: <span id="spentLattice" style="color:var(--accent)">0</span>
+                </div>
+            </div>
+
+            <div id="grid" class="grid"></div>
+            <button onclick="reset()">Reset Board</button>
+            <div id="log" class="console">> System ready.</div>
+        </div>
+
+        <div class="sidebar">
+            <div class="card">
+                <div class="stat-box">
+                    <span class="stat-val" id="tTrials">0</span>
+                    <span style="font-size: 10px; text-transform: uppercase;">Total Trials</span>
+                </div>
+                <h3 style="color: var(--accent); font-size: 12px; margin: 0 0 10px 0; border-bottom: 1px solid #333; padding-bottom: 4px;">MY WINS</h3>
+                <div id="hList" style="font-size: 12px;"></div>
+            </div>
+
+            <div class="card">
+                <h3 style="color: var(--gold); font-size: 12px; margin: 0 0 5px 0;">MATH TEST</h3>
+                <button class="gold-btn" onclick="massSim()">Sim 1,000 Runs</button>
+                <div id="simRes" class="sim-results" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-panel">
+        <div class="psylocke-note">
+            
+        </div>
+
+        <h2 style="font-size: 18px; color: var(--gold);">Why Gacha Feels Like a Trap</h2>
+        
+        <div class="psy-grid">
+            <div class="psy-card">
+                <h3>The "I've already spent" Problem</h3>
+                <p>This is the Sunk Cost Fallacy. After 3 or 4 pulls, you feel like quitting is a waste of money, so you keep going to "save" your investment, even as it gets pricier.</p>
+            </div>
+            <div class="psy-card">
+                <h3>The Near-Miss Effect</h3>
+                <p>Getting the MVP or a cool emote early triggers dopamine. It feels like a "near win," tricking your brain into thinking the main prize is just one more pull away.</p>
+            </div>
+            <div class="psy-card">
+                <h3>The Pity System Hook</h3>
+                <p>Knowing you'll get it on the 8th try makes the gamble feel "safe." This makes you more likely to start pulling than if the skin was just a fixed $30 shop item.</p>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; font-size: 12px;">
+            Resources: 
+            <a href="https://www.who.int/standards/classifications/frequently-asked-questions/gaming-disorder" target="_blank" style="color:var(--accent)">WHO Gaming Disorder</a> | 
+            <a href="https://thedecisionlab.com/biases/the-sunk-cost-fallacy" target="_blank" style="color:var(--accent)">Sunk Cost Info</a>
+        </div>
+    </div>
+
+<script>
+    const CHANCES = [0.025, 0.0308, 0.0402, 0.0533, 0.0699, 0.0902, 0.1141, 1.00];
+    const COSTS = [100, 200, 200, 300, 300, 500, 600, 800];
+    
+    const pool = [
+        { n: "Wedding Skins", t: "L", i: "🤵👰" },
+        { n: "MVP", t: "E", i: "🎬" },
+        { n: "Rogue Emote", t: "C", i: "💃" },
+        { n: "Gambit Emote", t: "C", i: "💃" },
+        { n: "Rogue Plate", t: "C", i: "📛" },
+        { n: "Gambit Plate", t: "C", i: "📛" },
+        { n: "Rogue Spray", t: "C", i: "🎨" },
+        { n: "Gambit Spray", t: "C", i: "🎨" }
+    ];
+
+    let thePool = [];
+    let step = 0;
+    let playing = true;
+    let spent = 0;
+    let trials = parseInt(localStorage.getItem('w_trials')) || 0;
+    let wins = JSON.parse(localStorage.getItem('w_dist')) || new Array(8).fill(0);
+
+    function reset() {
+        thePool = JSON.parse(JSON.stringify(pool));
+        step = 0; playing = true; spent = 0;
+        document.getElementById('grid').innerHTML = '';
+        renderWins(); update();
+        addLog("Board reset. Odds: 2.5%");
+
+        for(let i=0; i<8; i++) {
+            let b = document.createElement('div');
+            b.className = 'balloon';
+            b.innerHTML = `<span style="color:#444">?</span>`;
+            b.onclick = () => pop(b);
+            document.getElementById('grid').appendChild(b);
+        }
+    }
+
+    function pop(el) {
+        if(el.classList.contains('popped') || !playing) return;
+
+        let roll = Math.random();
+        let sIdx = thePool.findIndex(i => i.t === "L");
+        let item;
+
+        spent += COSTS[step];
+
+        if (roll < CHANCES[step] && sIdx !== -1) {
+            item = thePool.splice(sIdx, 1)[0];
+        } else {
+            let junk = thePool.filter(i => i.t !== "L");
+            if (junk.length === 0) {
+                item = thePool.splice(sIdx, 1)[0];
+            } else {
+                let r = Math.floor(Math.random() * junk.length);
+                let found = junk[r];
+                item = thePool.splice(thePool.indexOf(found), 1)[0];
+            }
+        }
+
+        step++;
+        el.className = "balloon popped";
+        el.innerHTML = `<div class="icon">${item.i}</div><div class="name">${item.n}</div>`;
+
+        if (item.t === "L") {
+            el.classList.add('winner');
+            addLog(`!!! WON SKIN !!!`, "#ffd700");
+            trials++;
+            wins[step-1]++;
+            localStorage.setItem('w_trials', trials);
+            localStorage.setItem('w_dist', JSON.stringify(wins));
+            playing = false;
+            // reveal rest
+            let left = document.querySelectorAll('.balloon:not(.popped)');
+            left.forEach((b, i) => {
+                b.className = "balloon popped";
+                b.innerHTML = `<div class="icon">${thePool[i].i}</div><div class="name">${thePool[i].n}</div>`;
+            });
+            renderWins();
+        } else {
+            addLog(`Got: ${item.n}`);
+        }
+        update();
+    }
+
+    function massSim() {
+        let results = new Array(8).fill(0);
+        for (let i = 0; i < 1000; i++) {
+            for (let s = 0; s < 8; s++) {
+                if (Math.random() < CHANCES[s]) {
+                    results[s]++;
+                    break;
+                }
+            }
+        }
+        const div = document.getElementById('simRes');
+        div.style.display = 'block';
+        let h = '<b style="color:var(--gold)">Results:</b><br>';
+        results.forEach((v, i) => {
+            let lbl = i === 0 ? "1st try" : i === 1 ? "2nd try" : i === 2 ? "3rd try" : (i+1) + "th try";
+            h += `<div style="display:flex; justify-content:space-between"><span>${lbl}:</span> <span>${v}</span></div>`;
+        });
+        div.innerHTML = h;
+    }
+
+    function update() {
+        document.getElementById('tTrials').innerText = trials;
+        document.getElementById('spentLattice').innerText = spent;
+        if (!playing) {
+            document.getElementById('pText').innerText = "DONE";
+            document.getElementById('pFill').style.width = "100%";
+            return;
+        }
+        let p = (CHANCES[step] * 100).toFixed(2);
+        document.getElementById('pText').innerText = p + "%";
+        document.getElementById('pFill').style.width = p + "%";
+    }
+
+    function renderWins() {
+        let h = '';
+        wins.forEach((v, i) => {
+            let lbl = i === 0 ? "1st try" : i === 1 ? "2nd try" : i === 2 ? "3rd try" : (i+1) + "th try";
+            h += `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #222;">
+                <span style="color:#666">${lbl}:</span> <span>${v}</span>
+            </div>`;
+        });
+        document.getElementById('hList').innerHTML = h;
+    }
+
+    function addLog(m, c="#66fcf1") {
+        let l = document.getElementById('log');
+        l.innerHTML += `<div style="color:${c}">> ${m}</div>`;
+        l.scrollTop = l.scrollHeight;
+    }
+
+    reset();
+</script>
+</body>
+</html>
